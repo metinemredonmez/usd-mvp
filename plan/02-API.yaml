@@ -1,0 +1,377 @@
+openapi: 3.1.0
+info:
+  title: USDC talep uygulaması | Önerilen API
+  version: 0.1.0
+  description: Yerel simülasyon için sözleşme taslağı. Canlı servis sunmaz. Kimlik doğrulama ve cüzdan sahipliği sunucuda
+    kontrol edilir.
+servers:
+- url: https://api.example.invalid
+paths:
+  /v1/requests:
+    post:
+      operationId: createRequest
+      summary: Doğrulanmış satıcı için değişmez bir ödeme talebi oluştur
+      security:
+      - merchantAuth: []
+      parameters:
+      - &id001
+        in: header
+        name: Idempotency-Key
+        required: true
+        description: Aynı aktör, uç ve gövde ile tekrarlanan istekte önceki sonucu döndür. Gövde değişirse 409.
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      responses:
+        '201':
+          description: Başarılı sonuç
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Created'
+        default:
+          description: 400 girdi, 401 kimlik, 403 yetki, 404 kaynak, 409 çakışma, 410 süre, 422 iş kuralı, 429 hız sınırı
+            veya 5xx geçici hata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewRequest'
+  /pay/{token}:
+    get:
+      operationId: getPublicRequest
+      summary: Yan etki olmadan müşteri özetini getir
+      security: []
+      parameters:
+      - in: path
+        name: token
+        required: true
+        schema: &id009
+          type: string
+          pattern: ^[A-Za-z0-9_-]{32,96}$
+      responses:
+        '200':
+          description: Başarılı sonuç
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicView'
+        default:
+          description: 400 girdi, 401 kimlik, 403 yetki, 404 kaynak, 409 çakışma, 410 süre, 422 iş kuralı, 429 hız sınırı
+            veya 5xx geçici hata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/sessions:
+    post:
+      operationId: reserve
+      summary: Adresi oturum sahibiyle eşleştir ve talebi ayır
+      security:
+      - payerAuth: []
+      parameters:
+      - *id001
+      responses:
+        '201':
+          description: Başarılı sonuç
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        default:
+          description: 400 girdi, 401 kimlik, 403 yetki, 404 kaynak, 409 çakışma, 410 süre, 422 iş kuralı, 429 hız sınırı
+            veya 5xx geçici hata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenSession'
+  /v1/sessions/{id}/tx:
+    post:
+      operationId: submitHash
+      summary: İşlem özetini doğrulamak için kuyruğa al
+      security:
+      - payerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema: &id002
+          type: string
+          format: uuid
+      - *id001
+      responses:
+        '202':
+          description: Başarılı sonuç
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+        default:
+          description: 400 girdi, 401 kimlik, 403 yetki, 404 kaynak, 409 çakışma, 410 süre, 422 iş kuralı, 429 hız sınırı
+            veya 5xx geçici hata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Transaction'
+  /v1/sessions/{id}:
+    get:
+      operationId: getSession
+      summary: Sadece ilgili ödeyene oturum durumunu döndür
+      security:
+      - payerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Başarılı sonuç
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        default:
+          description: 400 girdi, 401 kimlik, 403 yetki, 404 kaynak, 409 çakışma, 410 süre, 422 iş kuralı, 429 hız sınırı
+            veya 5xx geçici hata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/requests/{id}:
+    get:
+      operationId: getRequest
+      summary: Talep sahibi satıcıya işlem detayını döndür
+      security:
+      - merchantAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Başarılı sonuç
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        default:
+          description: 400 girdi, 401 kimlik, 403 yetki, 404 kaynak, 409 çakışma, 410 süre, 422 iş kuralı, 429 hız sınırı
+            veya 5xx geçici hata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/requests/{id}/cancel:
+    post:
+      operationId: cancelRequest
+      summary: Henüz ayrılmamış açık talebi iptal et
+      security:
+      - merchantAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema: *id002
+      - *id001
+      responses:
+        '200':
+          description: Başarılı sonuç
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        default:
+          description: 400 girdi, 401 kimlik, 403 yetki, 404 kaynak, 409 çakışma, 410 süre, 422 iş kuralı, 429 hız sınırı
+            veya 5xx geçici hata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    merchantAuth:
+      type: http
+      scheme: bearer
+      description: Satıcı erişimi. Her kaynak için satıcı sahipliğini doğrula.
+    payerAuth:
+      type: http
+      scheme: bearer
+      description: Doğrulanmış ödeyen ve cüzdan sahipliği ile sınırlı erişim.
+  schemas:
+    NewRequest:
+      type: object
+      required:
+      - reference
+      - amountUnits
+      - expiresAt
+      additionalProperties: false
+      properties:
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 80
+        amountUnits: &id003
+          type: string
+          pattern: ^[1-9][0-9]{0,77}$
+          description: Pozitif alt birim. Sunucuda uint256 üst sınırı da doğrulanır.
+          examples:
+          - '100000'
+        expiresAt: &id004
+          type: string
+          format: date-time
+    Request:
+      type: object
+      required:
+      - id
+      - state
+      - reference
+      - recipient
+      - chainId
+      - asset
+      - amountUnits
+      - expiresAt
+      - updatedAt
+      - reviewReason
+      additionalProperties: false
+      properties:
+        id: *id002
+        state: &id005
+          type: string
+          enum:
+          - OPEN
+          - SUBMITTED
+          - CONFIRMING
+          - PAID
+          - EXPIRED
+          - CANCELLED
+          - REVIEW
+        reference:
+          type: string
+        recipient: &id006
+          type: string
+          pattern: ^0x[a-fA-F0-9]{40}$
+        chainId: &id007
+          type: integer
+          enum:
+          - 84532
+        asset: &id008
+          type: string
+          enum:
+          - USDC
+        amountUnits: *id003
+        expiresAt: *id004
+        updatedAt: *id004
+        reviewReason:
+          type:
+          - string
+          - 'null'
+    Created:
+      type: object
+      required:
+      - request
+      - paymentUrl
+      additionalProperties: false
+      properties:
+        request:
+          $ref: '#/components/schemas/Request'
+        paymentUrl:
+          type: string
+          format: uri
+          description: İzinli HTTPS alanında, tahmin edilemez bağlantı.
+    PublicView:
+      type: object
+      required:
+      - merchantName
+      - state
+      - recipient
+      - chainId
+      - asset
+      - amountUnits
+      - expiresAt
+      additionalProperties: false
+      properties:
+        merchantName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        state: *id005
+        recipient: *id006
+        chainId: *id007
+        asset: *id008
+        amountUnits: *id003
+        expiresAt: *id004
+    OpenSession:
+      type: object
+      required:
+      - linkToken
+      - verifiedWalletId
+      additionalProperties: false
+      properties:
+        linkToken: *id009
+        verifiedWalletId: *id002
+    Session:
+      type: object
+      required:
+      - id
+      - state
+      - expiresAt
+      additionalProperties: false
+      properties:
+        id: *id002
+        state: *id005
+        expiresAt: *id004
+    Transaction:
+      type: object
+      required:
+      - txHash
+      additionalProperties: false
+      properties:
+        txHash:
+          type: string
+          pattern: ^0x[a-fA-F0-9]{64}$
+    Submission:
+      type: object
+      required:
+      - id
+      - state
+      additionalProperties: false
+      properties:
+        id: *id002
+        state:
+          type: string
+          enum:
+          - SUBMITTED
+    Error:
+      type: object
+      required:
+      - code
+      - message
+      - traceId
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        traceId:
+          type: string

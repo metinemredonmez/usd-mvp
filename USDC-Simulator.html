@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>USDC • Ödeme simülatörü</title>
+<style>
+:root{--paper:#f5f6ef;--ink:#113e33;--muted:#536b62;--edge:#d8e2d9;--mint:#c1f2d7;--pine:#0c523f;--soft:#eef6ef;--amber:#855107;--snow:#fffefa}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif}
+h1,h2,p,ol,dl,dd{margin:0}
+.shell{max-width:1030px;margin:auto;padding:0 28px}
+header{position:sticky;top:0;z-index:2;background:var(--paper);border-bottom:1px solid var(--edge)}
+.top,.row,.steps,.actions,.money{display:flex;align-items:center;gap:10px}
+.top,.row{justify-content:space-between}
+.top{min-height:68px}
+.badge,.code,.small,time{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.025em}
+.badge,.code{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:30px;background:var(--mint)}
+.badge:before{content:"";width:8px;height:8px;border-radius:100%;background:var(--pine)}
+main.shell{padding-block:clamp(24px,5vh,66px)}
+h1{font-size:clamp(1.65rem,4.1vw,2.8rem);letter-spacing:-.045em;font-weight:690;line-height:1.15}
+h1 span{color:#3c9a71}
+p{color:var(--muted);font-size:.95rem;line-height:1.55}
+main>p{margin:10px 0 25px}
+.layout{display:grid;grid-template-columns:1.26fr 1fr;gap:18px;align-items:stretch}
+.work,.summary{border-radius:20px;padding:clamp(20px,3vw,32px);min-width:0}
+.work{background:var(--snow);border:1px solid var(--edge)}
+.summary{background:#103e33;color:#f6fffa}
+.steps{list-style:none;padding:0 0 22px;border-bottom:1px solid var(--edge);gap:8px}
+.steps li{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;font-weight:550}
+.steps li+li{flex:1}
+.steps li+li:before{content:"";flex:1;height:1px;background:var(--edge)}
+.steps b{width:27px;height:27px;display:grid;place-items:center;border-radius:100%;background:var(--soft);font-size:13px}
+.steps [aria-current]{color:var(--pine);font-weight:750}
+.steps [aria-current] b{color:white;background:var(--pine)}
+.steps .done b{background:var(--mint);color:var(--ink)}
+h2{font-size:clamp(1.26rem,2.6vw,1.58rem);letter-spacing:-.025em;line-height:1.25;margin:25px 0 9px}
+h2:focus{outline:none}
+.group{margin-top:20px}
+label{display:block;font-size:.9rem;font-weight:650;margin-bottom:7px}
+.money{border:1.5px solid #8ca79b;background:white;padding:11px 15px;border-radius:12px;color:var(--muted);font-weight:600}
+input{width:100%;min-width:0;font:600 1.5rem/1.3 system-ui,sans-serif;color:var(--ink);border:0;outline:0;padding:0;background:transparent}
+select,button{font:600 .94rem/1.3 system-ui,sans-serif;min-height:45px;border-radius:11px;border:1px solid #8ca79b;padding:10px 14px;cursor:pointer;color:var(--ink);background:white}
+select{width:100%;text-overflow:ellipsis;font-weight:500}
+button{background:var(--pine);color:white;border-color:var(--pine)}
+button:hover{background:#126c51}
+button.secondary{background:transparent;border-color:var(--edge);color:var(--ink);font-size:.86rem}
+button.secondary:hover{background:var(--soft);border-color:#8ca79b}
+button:focus-visible,select:focus-visible,.money:focus-within{outline:3px solid #33956a;outline-offset:3px}
+button,select,input,h2{scroll-margin-top:85px}
+.primary{width:100%;margin-top:18px}
+.actions{margin-top:10px;flex-wrap:wrap}
+.actions button{flex:1 1 auto}
+.helper{font-size:.82rem;margin-top:8px}
+#error{color:#943019;margin-top:10px;font-size:.9rem}
+.summary .small{color:#b9dfcd;letter-spacing:.09em}
+.code{color:#153f34;background:#d8f8e7}
+.warn{background:#ffe3af;color:#663d05}
+#value{font-size:clamp(1.55rem,3.2vw,2rem);font-weight:630;line-height:1.22;letter-spacing:-.025em;margin-top:22px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#status{color:#c8efdb;font-size:.92rem;margin-top:5px}
+dl{margin:19px 0;padding-block:15px;border-block:1px solid #396155}
+dl div{display:flex;justify-content:space-between;gap:18px;font-size:.86rem}
+dl div+div{margin-top:7px}
+dt,time{color:#bddacd}
+dd{text-align:right;font-weight:540;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#history{list-style:none;padding:0;margin-top:12px;font-size:.87rem}
+#history li{display:flex;align-items:baseline;gap:13px}
+#history li+li{margin-top:7px}
+time{flex:none;width:52px;text-align:right;font-weight:450}
+#empty{color:#bddacd;font-size:.84rem}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 20px;font-size:.8rem;color:var(--muted);padding-top:16px}
+@media(max-width:760px){.layout{grid-template-columns:1fr;gap:13px}.shell{max-width:570px;padding:0 16px}.top{min-height:59px}main>p{margin:8px 0 17px}.steps{padding-bottom:17px}.work h2{margin-top:18px}.steps li{font-size:.82rem;gap:5px}.steps b{width:23px;height:23px}.steps{gap:5px}.summary #value{margin-top:13px}.summary dl{margin-block:13px;padding-block:12px}}
+@media(max-width:380px){.work,.summary{padding:15px}.steps li{font-size:.76rem}.steps li+li:before{display:none}.steps li+li{flex:auto;justify-content:flex-end}.badge{font-size:11px}.top button{padding-inline:10px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="shell top"><span class="badge">SİMÜLASYON</span><button id="reset" class="secondary" type="button">Baştan başla</button></div>
+</header>
+<main class="shell">
+ <h1>USDC <span>•</span> Ödeme simülatörü</h1>
+ <p>Gerçek para hareketi, cüzdan bağlantısı veya QR kodu yok. Her adımda yalnızca örnek veriler kullanılır.</p>
+ <div class="layout">
+  <section class="work" aria-labelledby="heading">
+   <ol class="steps" aria-label="İşlem adımları">
+    <li><b>1</b>Satıcı</li><li><b>2</b>Müşteri</li><li><b>3</b>Kanıt</li>
+   </ol>
+   <h2 id="heading" tabindex="-1"></h2>
+   <p id="note"></p>
+   <form id="merchant" class="group" novalidate>
+    <label for="amount">İstenen tutar</label>
+    <div class="money"><input id="amount" type="text" maxlength="79" autocomplete="off" inputmode="decimal" value="0,10" aria-describedby="hint error"><span>USDC</span></div>
+    <p class="helper" id="hint">Sıfırdan büyük, en fazla altı ondalık basamaklı bir değer gir.</p>
+    <button id="create" class="primary" type="submit">Talep oluştur</button>
+   </form>
+   <div id="customer" hidden>
+    <button id="reserve" type="button" class="primary">Müşteri oturumu aç</button>
+    <button id="submit" type="button" class="primary">İşlem özetini bildir</button>
+    <div class="actions">
+     <button class="secondary" type="button" id="cancel">Satıcı olarak iptal et</button>
+     <button class="secondary" type="button" id="expire">Süreyi doldur</button>
+    </div>
+   </div>
+   <div id="evidence" class="group" hidden>
+    <label for="scenario">Örnek transfer kaydı</label>
+    <select id="scenario">
+     <option value="match">Doğru tutar, zamanında</option>
+     <option value="wrong">Farklı tutar</option>
+     <option value="late">Süresi geçtikten sonra</option>
+     <option value="failed">Başarısız işlem</option>
+    </select>
+    <p id="preview" class="helper" aria-live="polite"></p>
+    <button id="observe" type="button" class="primary">Kanıtı kontrol et</button>
+   </div>
+   <button id="finalize" type="button" class="primary" hidden>Kesinleşmeyi doğrula</button>
+   <button id="again" type="button" class="primary" hidden>Yeni örnek oluştur</button>
+   <p id="error" role="alert" hidden></p>
+  </section>
+  <aside class="summary" aria-label="Talep özeti">
+   <div class="row"><span class="small">TALEP DURUMU</span><span class="code" id="code"></span></div>
+   <div id="value"></div>
+   <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+   <dl>
+    <div><dt>Örnek ağ</dt><dd>Base Sepolia · 84532</dd></div>
+    <div><dt>Süre sınırı</dt><dd>300 saniye</dd></div>
+    <div id="seen" hidden><dt>Kayıttaki tutar</dt><dd id="actual"></dd></div>
+    <div id="block" hidden><dt>Blok zamanı</dt><dd id="when"></dd></div>
+   </dl>
+   <div class="small">İŞLEM GEÇMİŞİ</div>
+   <ol id="history" aria-label="Adımlar ve geçen süre"></ol>
+   <p id="empty">Talep oluşturduğunda kayıtlar burada görünecek.</p>
+  </aside>
+ </div>
+ <footer><span>Örnek saat yalnızca adım attığında ilerler.</span><span>Sayfa yenilendiğinde tüm kayıtlar silinir.</span></footer>
+</main>
+<script>
+// Çevrimdışı örnek. Tüm zamanlar aynı saatin Unix saniyeleridir.
+const CHAIN = 84532
+const MAX = (1n << 256n) - 1n
+function check(ok, message) {
+  if (!ok) throw new Error(message)
+}
+function uint(value) {
+  return Number.isSafeInteger(value) && value >= 0
+}
+function hex(value, size) {
+  check(typeof value === 'string' && new RegExp('^0x[0-9a-f]{' + size + '}$', 'i').test(value)
+    && !/^0x0+$/i.test(value), 'Geçersiz adres veya işlem özeti')
+  return value.toLowerCase()
+}
+function key(value) {
+  check(typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value), 'Geçersiz kimlik')
+  return value
+}
+function units(value) {
+  check(typeof value === 'string' && value.length <= 79 &&
+    /^(0|[1-9][0-9]*)(\.[0-9]{1,6})?$/.test(value), 'Geçersiz USDC tutarı')
+  const [whole, part = ''] = value.split('.')
+  const result = BigInt(whole) * 1_000_000n + BigInt(part.padEnd(6, '0'))
+  check(result > 0n && result <= MAX, 'Tutar aralık dışında')
+  return result
+}
+
+class PaymentBook {
+  #token
+  #rows = new Map()
+  #active = new Map()
+  #events = new Map()
+  #sessions = new Set()
+  #clock = 0
+
+  constructor(testToken) { this.#token = hex(testToken, 40) }
+
+  get(id) {
+    const row = this.#rows.get(key(id))
+    check(row, 'Talep bulunamadı')
+    return row
+  }
+
+  #save(row, changes) {
+    const next = Object.freeze({ ...row, ...changes })
+    this.#rows.set(next.id, next)
+    if (['PAID', 'EXPIRED', 'CANCELLED'].includes(next.state) && next.session) {
+      this.#active.delete(this.#slot(next, next.payer))
+    }
+    return next
+  }
+
+  #slot(row, payer) {
+    return [CHAIN, this.#token, payer, row.recipient, row.amount].join('/')
+  }
+
+  // Tek süreçte çalışan örnek için tarama yeterli. Üretimde zaman dizini gerekir.
+  tick(now) {
+    check(uint(now) && now >= this.#clock, 'Geçersiz saat')
+    this.#clock = now
+    for (const row of this.#rows.values()) {
+      if (row.state === 'OPEN' && now >= row.expiresAt) {
+        this.#save(row, { state: 'EXPIRED' })
+      }
+    }
+  }
+
+  create({ id, recipient, usdc, expiresAt }, now) {
+    this.tick(now)
+    check(!this.#rows.has(key(id)), 'Talep zaten var')
+    check(uint(expiresAt) && expiresAt > now, 'Geçersiz son tarih')
+    return this.#save({
+      id, chain: CHAIN, token: this.#token, recipient: hex(recipient, 40),
+      amount: units(usdc), createdAt: now, expiresAt
+    }, { state: 'OPEN' })
+  }
+
+  cancel(id, now) {
+    this.tick(now)
+    const row = this.get(id)
+    check(row.state === 'OPEN' && !row.session, 'İptal edilemez')
+    return this.#save(row, { state: 'CANCELLED' })
+  }
+
+  // Oturum, kullanıcı ve adres sahipliği üst katmanda doğrulanmış olmalı.
+  reserve(id, session, address, now) {
+    this.tick(now)
+    const row = this.get(id)
+    const payer = hex(address, 40)
+    check(row.state === 'OPEN' && !row.session, 'Talep uygun değil')
+    check(!this.#sessions.has(key(session)), 'Oturum kullanımda')
+    check(payer !== row.recipient, 'Gönderen ve alıcı aynı')
+    const slot = this.#slot(row, payer)
+    check(!this.#active.has(slot), 'Aynı ödeme için etkin oturum var')
+    this.#active.set(slot, id)
+    this.#sessions.add(session)
+    return this.#save(row, { session, payer, reservedAt: now })
+  }
+
+  // Geçerli bir işlem özeti, tek başına başarılı bir ödeme kanıtı değildir.
+  submit(id, session, txHash, now) {
+    this.tick(now)
+    const row = this.get(id)
+    check(row.state === 'OPEN' && row.session === key(session), 'Oturum eşleşmedi')
+    return this.#save(row, { state: 'SUBMITTED', txHash: hex(txHash, 64) })
+  }
+
+  // Yalnızca bağımsız işçinin normalleştirdiği örnek kanıtı kabul eder.
+  observe(id, proof, now) {
+    this.tick(now)
+    const row = this.get(id)
+    check(proof && row.txHash && proof.chain === row.chain &&
+      hex(proof.txHash, 64) === row.txHash, 'İşlem kanıtı eşleşmedi')
+    check(typeof proof.finalized === 'boolean' && typeof proof.success === 'boolean'
+      && uint(proof.blockTime) && proof.blockTime <= now, 'Makbuz eksik veya geçersiz')
+    const review = reason => this.#save(row, { state: 'REVIEW', reason })
+    if (!proof.success) {
+      check(['SUBMITTED', 'CONFIRMING'].includes(row.state), 'Sonuç kesinleşmiş')
+      return review('İşlem başarısız')
+    }
+    check(proof.event === 'Transfer' && uint(proof.logIndex) &&
+      typeof proof.amount === 'bigint' && proof.amount >= 0n && proof.amount <= MAX,
+      'Transfer kaydı eksik veya geçersiz')
+    const token = hex(proof.token, 40)
+    const from = hex(proof.from, 40)
+    const to = hex(proof.to, 40)
+    const event = [row.chain, row.txHash, proof.logIndex].join('/')
+    const fingerprint = [event, token, from, to, proof.amount, proof.blockTime].join('/')
+    if (row.state === 'PAID') {
+      check(proof.finalized && row.fingerprint === fingerprint, 'Farklı kesinleşmiş kanıt')
+      return row
+    }
+    check(['SUBMITTED', 'CONFIRMING'].includes(row.state), 'İnceleme gerekiyor')
+    if (this.#events.has(event) && this.#events.get(event) !== id) {
+      return review('Olay başka talebe bağlı')
+    }
+    if (row.fingerprint && row.fingerprint !== fingerprint) return review('Kanıt değişti')
+    if (token !== row.token || from !== row.payer || to !== row.recipient ||
+      proof.amount !== row.amount) return review('Transfer ayrıntıları uyuşmuyor')
+    if (proof.blockTime < row.reservedAt || proof.blockTime >= row.expiresAt) {
+      return review('Transfer zaman aralığının dışında')
+    }
+    this.#events.set(event, id)
+    return this.#save(row, {
+      state: proof.finalized ? 'PAID' : 'CONFIRMING', event, fingerprint
+    })
+  }
+}
+
+;(() => {
+  'use strict'
+  const el = id => document.getElementById(id)
+  const label = (id, text) => { el(id).textContent = text }
+  const show = (id, on) => { el(id).hidden = !on }
+  const id = 'demo-01', session = 'session-01'
+  const dummy = (char, size = 40) => '0x' + char.repeat(size)
+  const start = 1800000000
+  const format = n => {
+    const frac = (n % 1000000n).toString().padStart(6, '0').replace(/0+$/, '').padEnd(2, '0')
+    return (n / 1000000n).toString() + ',' + frac + ' USDC'
+  }
+  let book, row, proof
+  function reset(focus = true) {
+    book = new PaymentBook(dummy('a'))
+    row = null
+    proof = null
+    el('amount').value = '0,10'
+    el('scenario').value = 'match'
+    el('history').replaceChildren()
+    clearError()
+    render()
+    if (focus) {
+      el('amount').focus()
+      el('amount').select()
+    }
+  }
+  function clearError() {
+    el('amount').removeAttribute('aria-invalid')
+    label('error', '')
+    show('error', false)
+  }
+  function sample() {
+    const kind = el('scenario').value
+    const amount = kind === 'wrong' ? (row.amount === 1n ? 2n : row.amount - 1n) : row.amount
+    return {chain: row.chain, token: row.token, txHash: row.txHash, event: 'Transfer',
+      logIndex: 0, from: row.payer, to: row.recipient, amount,
+      success: kind !== 'failed', blockTime: kind === 'late' ? row.expiresAt + 1 : start + 25, finalized: false}
+  }
+  function preview() {
+    if (!row || row.state !== 'SUBMITTED') return
+    const p = sample()
+    label('preview', (p.success ? format(p.amount) : 'Transfer gerçekleşmedi') + ' · ' + (p.blockTime - start) + '. saniye')
+  }
+  function render() {
+    const state = row?.state
+    const open = state === 'OPEN', reserved = !!row?.session
+    const waiting = state === 'SUBMITTED', confirming = state === 'CONFIRMING'
+    const step = !row || state === 'CANCELLED' ? 0 : open || state === 'EXPIRED' ? 1 : 2
+    document.querySelectorAll('.steps li').forEach((item, i) => {
+      if (i === step) item.setAttribute('aria-current', 'step')
+      else item.removeAttribute('aria-current')
+      item.classList.toggle('done', i < step || state === 'PAID')
+    })
+    let title, note, status
+    if (!row) {
+      title = 'Ödeme talebi oluştur'
+      note = 'Satıcı olarak tutarı belirle. Talep beş dakika boyunca geçerli olacak.'
+      status = 'Henüz talep yok'
+    } else if (open && !reserved) {
+      title = 'Talebi müşteri olarak aç'
+      note = 'Örnek müşteri adresini talebe bağla. Satıcı yalnızca oturum açılmadan önce talebi iptal edebilir.'
+      status = 'Müşteri bekleniyor'
+    } else if (open) {
+      title = 'İşlemi bildir'
+      note = 'Örnek cüzdan oturuma bağlandı. İşlem özetini ilettiğinde kanıt kontrolü başlayacak.'
+      status = 'Oturum açık, işlem bekleniyor'
+    } else if (waiting) {
+      title = 'Transfer kaydını karşılaştır'
+      note = 'İşlem özeti tek başına ödemeyi kanıtlamaz. Doğrulayıcıya hangi kaydın ulaşacağını seç.'
+      status = 'İşlem bildirildi, henüz doğrulanmadı'
+    } else if (confirming) {
+      title = 'Kesinleşmeyi bekle'
+      note = 'Ağ, token, adresler, tutar ve zaman eşleşti. Şimdi aynı kaydın kesinleştiği bilgisini simüle et.'
+      status = 'Eşleşti, kesinleşme bekleniyor'
+    } else if (state === 'PAID') {
+      title = 'Örnek ödeme doğrulandı'
+      note = 'Aynı transfer kaydı kesinleşti. Simülatör talebi ödendi olarak işaretledi. Gerçek para hareketi olmadı.'
+      status = 'Ödendi · Simülasyon'
+    } else if (state === 'REVIEW') {
+      title = 'İnceleme gerekiyor'
+      note = !proof.success ? 'İşlem makbuzu başarısız. Talep ödendi olarak işaretlenmedi.' :
+        proof.amount !== row.amount ? 'Transfer tutarı istenen tutardan farklı. Tek bir mikro birim fark bile otomatik onayı durdurur.' :
+        'Transfer 301. saniyede kaydedildi. Geçerlilik süresi 300. saniyede dolduğu için otomatik onay durdu.'
+      status = row.reason
+    } else if (state === 'EXPIRED') {
+      title = 'Talebin süresi doldu'
+      note = 'Süre içinde işlem bildirilmedi. Bu taleple yeni bir işlem başlatılamaz.'
+      status = 'Süre doldu'
+    } else {
+      title = 'Talep iptal edildi'
+      note = 'Satıcı talebi müşteri oturumu açılmadan iptal etti.'
+      status = 'Satıcı iptal etti'
+    }
+    label('heading', title)
+    label('note', note)
+    label('code', state || '—')
+    el('code').classList.toggle('warn', ['REVIEW','EXPIRED','CANCELLED'].includes(state))
+    label('value', row ? format(row.amount) : '— USDC')
+    label('status', status)
+    show('merchant', !row)
+    show('customer', open)
+    show('reserve', open && !reserved)
+    show('cancel', open && !reserved)
+    show('submit', open && reserved)
+    show('evidence', waiting)
+    show('finalize', confirming)
+    show('again', row && !open && !waiting && !confirming)
+    show('empty', !row)
+    show('seen', !!proof?.success)
+    show('block', !!proof)
+    if (proof) {
+      label('actual', proof.success ? format(proof.amount) : '—')
+      label('when', (proof.blockTime - start) + '. saniye')
+    }
+    preview()
+  }
+  function record(next, sec, action) {
+    row = next
+    const li = document.createElement('li')
+    const time = document.createElement('time')
+    time.dateTime = 'PT' + sec + 'S'
+    time.textContent = '+' + sec + ' sn'
+    const detail = document.createElement('span')
+    detail.textContent = action
+    li.append(time, detail)
+    el('history').append(li)
+    render()
+    el('heading').focus()
+  }
+  function attempt(fn) {
+    clearError()
+    try { fn() } catch (err) {
+      show('error', true)
+      label('error', !row ? 'Geçerli bir tutar gir. Örneğin 0,10 veya 12.345678 kullanabilirsin.' : err.message)
+      if (!row) {
+        el('amount').setAttribute('aria-invalid', 'true')
+        el('amount').focus()
+      }
+    }
+  }
+  const action = (name, fn) => el(name).addEventListener('click', () => attempt(fn))
+  el('merchant').addEventListener('submit', event => {
+    event.preventDefault()
+    attempt(() => {
+      const usdc = el('amount').value.trim().replace(',', '.')
+      record(book.create({id, recipient: dummy('b'), usdc, expiresAt: start + 300}, start), 0, 'Talep oluşturuldu')
+    })
+  })
+  el('amount').addEventListener('input', clearError)
+  el('scenario').addEventListener('change', preview)
+  action('reserve', () => record(book.reserve(id, session, dummy('c'), start + 10), 10, 'Müşteri oturumu açıldı'))
+  action('submit', () => record(book.submit(id, session, dummy('d', 64), start + 20), 20, 'İşlem özeti bildirildi'))
+  action('cancel', () => record(book.cancel(id, start + 5), 5, 'Satıcı iptal etti'))
+  action('expire', () => {
+    book.tick(row.expiresAt)
+    record(book.get(id), 300, 'Talebin süresi doldu')
+  })
+  action('observe', () => {
+    const p = sample()
+    const now = p.blockTime + 5
+    const next = book.observe(id, p, now)
+    proof = p
+    record(next, now - start, next.state === 'REVIEW' ? 'İncelemeye ayrıldı' : 'Transfer eşleşti')
+  })
+  action('finalize', () => record(book.observe(id, {...proof, finalized: true}, start + 50), 50, 'Örnek ödeme kesinleşti'))
+  action('reset', () => reset())
+  action('again', () => reset())
+  reset(false)
+})()
+</script>
+</body>
+</html>
