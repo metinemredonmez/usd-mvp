@@ -2,9 +2,21 @@
 
 Paket, üç platform için geliştirilecek ürünü denemek ve planlamak içindir. Örnek, sahte verilerle tarayıcıda çalışır. Kalıcı veritabanı, sunucu, gerçek cüzdan, Coinbase bağlantısı ve mağaza derlemeleri bu pakette yoktur. Özel anahtar ya da kişisel bilgi girme.
 
+## Kurulum
+
+Gerekenler: git, [GitHub CLI](https://cli.github.com) ve Node.js 24. Haricî paket, derleme adımı ve `.env` dosyası gerekmez.
+
+```sh
+gh repo clone metinemredonmez/usd-mvp
+cd usd-mvp
+node --test core/payment.test.mjs
+```
+
+14 testin 14'ü de geçmelidir. Sonra `USDC-Simulator.html` dosyasını tarayıcıda aç.
+
 ## İlk deneme
 
-1. Arşivi aç ve `USDC-Simulator.html` dosyasını tarayıcıda aç. İnternet veya bir hesap gerekmez.
+1. `USDC-Simulator.html` dosyasını tarayıcıda aç. İnternet veya bir hesap gerekmez.
 2. 0,10 tutarını koru. **Talep oluştur**, **Müşteri oturumu aç** ve **İşlem özetini bildir** düğmelerine sırayla bas.
 3. **Doğru tutar, zamanında** seçeneğiyle **Kanıtı kontrol et** düğmesine bas. Durum CONFIRMING olarak görünür. **Kesinleşmeyi doğrula** ile PAID sonucunu gör.
 4. Yeni örnek oluştur. Bu kez **Farklı tutar** seç. 0,099999 USDC kaydı REVIEW sonucuna gider. Geç ödeme, başarısız işlem, iptal ve süre sonunu ayrıca deneyebilirsin.
@@ -25,6 +37,8 @@ node --test core/payment.test.mjs
 - `plan/03-Coinbase-Basvuru.md` gönderilmemiş İngilizce ön değerlendirme metnidir.
 - `plan/04-Kaynaklar.md` resmî belgeleri listeler.
 - `plan/05-Pilot.md` görüşme ve deneme notlarını tutmak için boş bir şablondur.
+- `USDC-MVP-Yol-Haritasi.pdf` ürünün yol haritasıdır.
+- `CLAUDE.md` bu projede GitHub üzerinden çalışma kurallarını içerir.
 - `PAZAR_ARASTIRMASI.md` rakip kıyasını, proje eksiklerini, isim riskini ve bekleyen kararları içerir.
 
 ## Doğrulamadan önce
